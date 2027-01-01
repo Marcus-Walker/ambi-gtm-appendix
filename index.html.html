@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meta × Ray-Ban Display — GTM Launch Appendix</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono for subtle HUD accents -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* Base dark espresso-bar theme tokens */
+    :root {
+      --bg-espresso: #12100E;
+      --surface-card: #1B1815;
+      --text-cream: #F5F1EB;
+      --text-muted: #A89F94;
+      --accent-emerald: #34D399;
+      --border-subtle: rgba(245, 241, 235, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-espresso);
+      color: var(--text-cream);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      /* Subtle warm ambient radial glow reminiscent of café pendant lighting */
+      background-image:
+        radial-gradient(circle at 50% 10%, rgba(217, 155, 82, 0.11) 0%, rgba(18, 16, 14, 0) 55%),
+        radial-gradient(circle at 82% 85%, rgba(52, 211, 153, 0.06) 0%, rgba(18, 16, 14, 0) 45%);
+    }
+
+    .font-mono-hud {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Sticky Top Nav */
+    .sticky-nav {
+      background: rgba(18, 16, 14, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(245, 241, 235, 0.09);
+    }
+
+    .nav-tab {
+      position: relative;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      color: var(--text-muted);
+      border: 1px solid transparent;
+    }
+    .nav-tab:hover {
+      color: var(--text-cream);
+      background: rgba(245, 241, 235, 0.05);
+    }
+    .nav-tab.is-active {
+      color: #34D399;
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.4);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.14);
+    }
+
+    /* Tab Section Reveal Animation */
+    .tab-panel {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .tab-panel.is-visible {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 3D Perspective Deck Stage */
+    .deck-stage {
+      perspective: 1400px;
+      position: relative;
+      width: 100%;
+      max-width: 920px;
+      aspect-ratio: 16 / 9;
+      margin: 0 auto;
+      touch-action: pan-y;
+      user-select: none;
+    }
+
+    @media (max-width: 640px) {
+      .deck-stage {
+        aspect-ratio: 4 / 3;
+      }
+    }
+
+    /* Individual Deck Card */
+    .deck-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow:
+        0 28px 60px -18px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      transform-origin: center bottom;
+      transition:
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.4s ease;
+      will-change: transform, opacity;
+      cursor: grab;
+    }
+
+    .deck-card.is-dragging {
+      transition: none !important;
+      cursor: grabbing;
+      box-shadow:
+        0 38px 80px -16px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(52, 211, 153, 0.35) inset;
+    }
+
+    .deck-card img {
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    .card-scrim {
+      background: linear-gradient(
+        to top,
+        rgba(12, 10, 8, 0.94) 0%,
+        rgba(12, 10, 8, 0.62) 45%,
+        rgba(12, 10, 8, 0) 100%
+      );
+    }
+
+    .card-top-scrim {
+      background: linear-gradient(
+        to bottom,
+        rgba(12, 10, 8, 0.65) 0%,
+        rgba(12, 10, 8, 0) 100%
+      );
+    }
+
+    /* Emerald HUD pill pulse dot */
+    @keyframes hudPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .hud-dot {
+      animation: hudPulse 2.4s ease-in-out infinite;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Tactile control buttons */
+    .ctrl-btn {
+      background: rgba(245, 241, 235, 0.06);
+      border: 1px solid rgba(245, 241, 235, 0.14);
+      color: var(--text-cream);
+      backdrop-filter: blur(12px);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ctrl-btn:hover {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .ctrl-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Surface panel cards */
+    .editorial-card {
+      background: rgba(27, 24, 21, 0.85);
+      border: 1px solid rgba(245, 241, 235, 0.11);
+      box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .zone-card {
+      background: rgba(27, 24, 21, 0.72);
+      border: 1px solid rgba(245, 241, 235, 0.1);
+      transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+    }
+    .zone-card:hover {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(34, 30, 26, 0.9);
+      transform: translateY(-2px);
+    }
+
+    /* Lightbox Overlay */
+    #lightbox {
+      transition: opacity 0.25s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-40 sticky-nav">
+    <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <!-- Brand / Lockup -->
+      <div class="flex items-center justify-between sm:justify-start gap-3">
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] sm:text-[11px] font-mono-hud tracking-widest uppercase text-[#34D399]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#34D399] hud-dot"></span>
+          Meta × Ray-Ban Display
+        </div>
+        <span class="text-xs sm:text-sm font-medium text-[#A89F94] hidden md:inline">GTM Launch Appendix</span>
+      </div>
+
+      <!-- 2-Tab Switcher -->
+      <nav aria-label="Appendix Sections" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button
+          type="button"
+          data-tab="concept-1"
+          class="nav-tab is-active px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap"
+        >
+          Concept 1 · Heads Up vs. Heads Down
+        </button>
+        <button
+          type="button"
+          data-tab="concept-2"
+          class="nav-tab px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap"
+        >
+          Concept 2 · The &ldquo;Lost in Translation&rdquo; Caf&eacute;
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
+
+    <!-- =========================================================
+         TAB 1: CONCEPT 1 — "HEADS UP vs. HEADS DOWN"
+         ========================================================= -->
+    <section id="tab-concept-1" class="tab-panel is-visible space-y-6 sm:space-y-8">
+      <!-- Header -->
+      <div class="text-center max-w-3xl mx-auto space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-mono-hud uppercase tracking-wider text-[#A89F94]">
+          Concept 1 · Reveal / Pre-Order Stage
+        </div>
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#F5F1EB]">
+          &ldquo;Heads Up vs. Heads Down&rdquo;
+        </h1>
+        <p class="text-sm sm:text-base text-[#34D399] font-medium">
+          Right-Eye-Dominant Urban Commuters &amp; Traveling Parents
+        </p>
+        <p class="text-base sm:text-lg text-[#A89F94] italic">
+          &ldquo;Not a phone replacement. Just your eyes back.&rdquo;
+        </p>
+      </div>
+
+      <!-- Showcase Grid: Storyboard + Motion Beat Video -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: 6-Panel Split-Screen Storyboard (Zoomable) -->
+        <div class="lg:col-span-7 editorial-card rounded-2xl overflow-hidden flex flex-col">
+          <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-semibold text-[#F5F1EB]">6-Panel Split-Screen Storyboard</h2>
+              <p class="text-xs text-[#A89F94]">15–30s vertical spot · Click image to inspect in full detail</p>
+            </div>
+            <button
+              type="button"
+              id="btn-zoom-storyboard"
+              class="ctrl-btn px-3 py-1.5 rounded-full text-xs font-mono-hud flex items-center gap-1.5 shrink-0"
+            >
+              <svg class="w-3.5 h-3.5 text-[#34D399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6" />
+              </svg>
+              Zoom
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="storyboard-trigger"
+            class="group relative w-full bg-[#151310] overflow-hidden text-left focus:outline-none focus:ring-2 focus:ring-[#34D399]"
+            aria-label="Open 6-Panel Storyboard in lightbox viewer"
+          >
+            <img
+              id="img-storyboard"
+              src="Gemini_Generated_Image (10).jpeg"
+              alt="Heads Up vs. Heads Down 6-Panel Split-Screen Storyboard"
+              class="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-[1.015]"
+              onerror="this.onerror=null; this.src='https://placehold.co/1200x1600/1B1815/34D399?text=Load+Gemini_Generated_Image+(10).jpeg';"
+            />
+            <div class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[11px] font-mono-hud text-[#F5F1EB] opacity-90 group-hover:opacity-100 transition">
+              Click to expand
+            </div>
+          </button>
+        </div>
+
+        <!-- Right: Panel 3 Motion Beat Video Player -->
+        <div class="lg:col-span-5 editorial-card rounded-2xl overflow-hidden flex flex-col">
+          <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm sm:text-base font-semibold text-[#F5F1EB]">Panel 3 Motion Beat Preview</h2>
+              <p class="text-xs text-[#A89F94]">Split-screen shooting star zoom (5s proof-of-vibe)</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-[#34D399]/15 border border-[#34D399]/40 text-[10px] font-mono-hud text-[#34D399]">
+              VIDEO
+            </span>
+          </div>
+
+          <!-- Video Stage -->
+          <div class="relative bg-black flex items-center justify-center aspect-square sm:aspect-[4/4] overflow-hidden">
+            <video
+              id="video-panel3"
+              src="video_1.mp4"
+              class="w-full h-full object-cover"
+              playsinline
+              loop
+              muted
+            ></video>
+            <!-- Fallback message overlay if video fails to load -->
+            <div id="video-fallback" class="hidden absolute inset-0 bg-[#1B1815] flex flex-col items-center justify-center text-center p-6 space-y-2">
+              <svg class="w-10 h-10 text-[#34D399]/70" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+              </svg>
+              <p class="text-sm font-medium text-[#F5F1EB]">video_1.mp4 not found in folder</p>
+              <p class="text-xs text-[#A89F94] max-w-xs">
+                Use the <span class="text-[#34D399] font-mono-hud">Load Local Assets</span> button in the bottom-right corner to load your clip from disk.
+              </p>
+            </div>
+          </div>
+
+          <!-- Custom Video Controls -->
+          <div class="px-5 py-3.5 border-t border-white/10 bg-black/20 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="btn-video-play"
+                class="ctrl-btn px-3.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5"
+              >
+                <svg id="icon-play" class="w-3.5 h-3.5 text-[#34D399]" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                <span id="label-play">Play</span>
+              </button>
+
+              <button
+                type="button"
+                id="btn-video-mute"
+                class="ctrl-btn px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5"
+              >
+                <span id="label-mute">Unmute</span>
+              </button>
+
+              <button
+                type="button"
+                id="btn-video-loop"
+                class="ctrl-btn px-3 py-1.5 rounded-full text-xs font-medium border-[#34D399]/50 text-[#34D399]"
+              >
+                Loop: On
+              </button>
+            </div>
+          </div>
+
+          <!-- Subtle Required Caption -->
+          <div class="px-5 py-3 border-t border-white/10 text-xs text-[#A89F94] leading-relaxed">
+            Motion beat concept &mdash; twilight shooting star glint (star reflection exaggerated for storyboard clarity).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2: CONCEPT 2 — "LOST IN TRANSLATION" CAFÉ (DECK + FLOORPLAN)
+         ========================================================= -->
+    <section id="tab-concept-2" class="tab-panel space-y-6 sm:space-y-8">
+      <!-- Header -->
+      <div class="text-center space-y-2.5 max-w-2xl mx-auto">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-mono-hud tracking-widest uppercase text-[#34D399]">
+          Concept 2 · Post-Launch / Mainstream Conversion
+        </div>
+        <h2 class="text-2xl sm:text-4xl font-semibold tracking-tight text-[#F5F1EB]">
+          The &ldquo;Lost in Translation&rdquo; Caf&eacute;
+        </h2>
+        <p class="text-xs sm:text-sm text-[#A89F94]">
+          Drag, swipe, or use arrow keys to walk through the 5-stage POV deck, or jump straight to the architectural blueprint below.
+        </p>
+        <div class="pt-1">
+          <button
+            type="button"
+            id="btn-jump-floorplan"
+            class="ctrl-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-mono-hud text-[#34D399] border-[#34D399]/35"
+          >
+            <span>View Floorplan Architecture</span>
+            <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Spatial Flow Progress Bar -->
+      <nav aria-label="Experience zones" class="w-full overflow-x-auto no-scrollbar py-1">
+        <div id="flow-bar" class="flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 min-w-max mx-auto px-1">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </nav>
+
+      <!-- 3D Swipeable Card Deck Stage -->
+      <div class="w-full py-2 sm:py-4">
+        <div id="deck-stage" class="deck-stage" aria-live="polite">
+          <!-- Cards rendered dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 pt-2">
+        <button
+          id="btn-prev"
+          type="button"
+          class="ctrl-btn w-11 h-11 rounded-full flex items-center justify-center shadow-lg"
+          aria-label="Previous card"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+        </button>
+
+        <div class="px-4 py-2 rounded-full bg-white/5 border border-white/10 font-mono-hud text-xs sm:text-sm tracking-wider text-[#F5F1EB] min-w-[76px] text-center">
+          <span id="counter-current" class="text-[#34D399] font-medium">1</span>
+          <span class="text-[#A89F94] mx-1">/</span>
+          <span id="counter-total">5</span>
+        </div>
+
+        <button
+          id="btn-next"
+          type="button"
+          class="ctrl-btn w-11 h-11 rounded-full flex items-center justify-center shadow-lg"
+          aria-label="Next card"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+
+        <button
+          id="btn-reset"
+          type="button"
+          class="ctrl-btn h-11 px-4 rounded-full flex items-center gap-2 text-xs sm:text-sm font-medium ml-1"
+          aria-label="Replay deck from start"
+        >
+          <svg class="w-4 h-4 text-[#34D399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span>Replay Deck</span>
+        </button>
+      </div>
+
+      <!-- Divider -->
+      <div class="w-full h-px bg-gradient-to-r from-transparent via-white/15 to-transparent my-4"></div>
+
+      <!-- Embedded Floorplan Architecture Window -->
+      <div id="floorplan-window" class="space-y-6 pt-2 scroll-mt-24">
+        <div class="text-center max-w-3xl mx-auto space-y-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-mono-hud uppercase tracking-wider text-[#34D399]">
+            Floorplan Architecture Blueprint · ~900 sq ft
+          </div>
+          <h3 class="text-xl sm:text-3xl font-semibold tracking-tight text-[#F5F1EB]">
+            Spatial Layout &amp; Hardware-First Design
+          </h3>
+          <p class="text-xs sm:text-sm text-[#A89F94]">
+            Engineered around real constraints: lighting, privacy consent, throughput, and Day-1 fit.
+          </p>
+        </div>
+
+        <!-- One-Line Scannable Spatial Flow Diagram -->
+        <div class="w-full overflow-x-auto no-scrollbar py-1">
+          <div class="flex items-center justify-start sm:justify-center gap-2 min-w-max mx-auto px-2 font-mono-hud text-xs sm:text-sm">
+            <span class="px-3 py-1.5 rounded-full bg-[#34D399]/12 border border-[#34D399]/40 text-[#34D399]">[ Zone 1: Entry ]</span>
+            <span class="text-[#A89F94]/50">→</span>
+            <span class="px-3 py-1.5 rounded-full bg-white/5 border border-white/15 text-[#F5F1EB]">[ Zone 2: 60s Fit &amp; Check ]</span>
+            <span class="text-[#A89F94]/50">→</span>
+            <span class="px-3 py-1.5 rounded-full bg-white/5 border border-white/15 text-[#F5F1EB]">[ Zone 3: The Order ]</span>
+            <span class="text-[#A89F94]/50">→</span>
+            <span class="px-3 py-1.5 rounded-full bg-white/5 border border-white/15 text-[#F5F1EB]">[ Zone 4: Savor &amp; Debrief ]</span>
+          </div>
+        </div>
+
+        <!-- Click-to-Zoom Architectural Floorplan Image -->
+        <div class="editorial-card rounded-2xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-medium text-[#F5F1EB]">Top-Down Spatial Layout &amp; Guest Flow</span>
+            <button
+              type="button"
+              id="btn-zoom-floorplan"
+              class="ctrl-btn px-3 py-1.5 rounded-full text-xs font-mono-hud flex items-center gap-1.5"
+            >
+              <svg class="w-3.5 h-3.5 text-[#34D399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6" />
+              </svg>
+              Zoom Blueprint
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="floorplan-trigger"
+            class="group relative w-full bg-[#151310] overflow-hidden focus:outline-none focus:ring-2 focus:ring-[#34D399]"
+            aria-label="Open Café Floorplan Blueprint in lightbox viewer"
+          >
+            <img
+              id="img-floorplan"
+              src="Gemini_Generated_Image (14).jpeg"
+              alt="Top-down architectural floorplan of The Lost in Translation Café"
+              class="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-[1.012]"
+              onerror="this.onerror=null; this.src='https://placehold.co/1400x1000/1B1815/34D399?text=Load+Gemini_Generated_Image+(14).jpeg';"
+            />
+            <div class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[11px] font-mono-hud text-[#F5F1EB]">
+              Click to expand
+            </div>
+          </button>
+        </div>
+
+        <!-- Interactive Zone Callout Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <article class="zone-card rounded-2xl p-5 space-y-2">
+            <div class="text-[11px] font-mono-hud text-[#34D399] uppercase tracking-wider">Zone 1 · Doorway</div>
+            <h4 class="text-base font-semibold text-[#F5F1EB]">Entry &amp; Consent</h4>
+            <p class="text-xs text-[#A89F94] leading-relaxed">
+              Explicit signage at the threshold: <strong class="text-[#F5F1EB]">no hidden cameras</strong>, visible white recording LED when active, and local audio-to-text captions only.
+            </p>
+          </article>
+
+          <article class="zone-card rounded-2xl p-5 space-y-2">
+            <div class="text-[11px] font-mono-hud text-[#34D399] uppercase tracking-wider">Zone 2 · Left Wall</div>
+            <h4 class="text-base font-semibold text-[#F5F1EB]">60s Fit &amp; Check</h4>
+            <p class="text-xs text-[#A89F94] leading-relaxed">
+              10s dominant-eye check + 50s color-coded Neural Band sizing (S/M/L) with a hidden magnetic charging dock cycling 12–16 sanitized loaner units.
+            </p>
+          </article>
+
+          <article class="zone-card rounded-2xl p-5 space-y-2">
+            <div class="text-[11px] font-mono-hud text-[#34D399] uppercase tracking-wider">Zone 3 · Center Bar</div>
+            <h4 class="text-base font-semibold text-[#F5F1EB]">The Order</h4>
+            <p class="text-xs text-[#A89F94] leading-relaxed">
+              Warm 2700K–3000K interior with <strong class="text-[#F5F1EB]">filtered linen window shades</strong> preventing harsh noon sunlight so the green waveguide stays crisp and legible.
+            </p>
+          </article>
+
+          <article class="zone-card rounded-2xl p-5 space-y-2">
+            <div class="text-[11px] font-mono-hud text-[#34D399] uppercase tracking-wider">Zone 4 · Control</div>
+            <h4 class="text-base font-semibold text-[#F5F1EB]">Savor &amp; Debrief</h4>
+            <p class="text-xs text-[#A89F94] leading-relaxed">
+              Deliberately capped at <strong class="text-[#F5F1EB]">max 6–8 guests</strong> inside at once so mic pickup stays clean, interactions stay unhurried, and the drop-off QR converts naturally.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full-Screen Zoom Lightbox Viewer (Storyboard & Floorplan) -->
+  <div
+    id="lightbox"
+    class="hidden fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Image lightbox viewer"
+  >
+    <button
+      id="btn-close-lightbox"
+      type="button"
+      class="absolute top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 rounded-full ctrl-btn flex items-center justify-center text-xl leading-none"
+      aria-label="Close lightbox"
+    >
+      &times;
+    </button>
+    <div class="max-w-6xl w-full max-h-[90vh] flex flex-col items-center gap-3">
+      <img
+        id="lightbox-img"
+        src=""
+        alt=""
+        class="max-w-full max-h-[82vh] w-auto h-auto rounded-xl border border-white/15 shadow-2xl object-contain"
+      />
+      <p id="lightbox-caption" class="text-xs sm:text-sm font-mono-hud text-[#A89F94] text-center"></p>
+    </div>
+  </div>
+
+  <!-- Compact Floating Helper: Load Local Assets (Images + Video) -->
+  <div class="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
+    <div
+      id="local-loader-panel"
+      class="hidden w-72 sm:w-80 rounded-2xl bg-[#1B1815]/95 border border-white/15 backdrop-blur-xl p-4 shadow-2xl text-xs text-[#A89F94] space-y-3"
+    >
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <p class="font-semibold text-[#F5F1EB] text-sm">Load Local Assets</p>
+          <p class="mt-0.5 leading-relaxed">
+            Select your images (<span class="font-mono-hud text-[#34D399]">(10)</span>, <span class="font-mono-hud text-[#34D399]">(14)</span>, <span class="font-mono-hud text-[#34D399]">(15)</span>–<span class="font-mono-hud text-[#34D399]">(20)</span>) and <span class="font-mono-hud text-[#34D399]">video_1.mp4</span> to bind everything offline.
+          </p>
+        </div>
+        <button id="btn-close-loader" type="button" class="text-[#A89F94] hover:text-white p-1" aria-label="Close helper">
+          &times;
+        </button>
+      </div>
+
+      <label
+        for="local-file-input"
+        class="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl border border-dashed border-[#34D399]/50 bg-[#34D399]/10 hover:bg-[#34D399]/20 text-[#F5F1EB] font-medium cursor-pointer transition"
+      >
+        <svg class="w-4 h-4 text-[#34D399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+        </svg>
+        <span>Choose Images &amp; video_1.mp4</span>
+      </label>
+      <input
+        id="local-file-input"
+        type="file"
+        accept="image/*,video/mp4,video/*"
+        multiple
+        class="hidden"
+      />
+      <p id="loader-status" class="text-[11px] font-mono-hud text-[#34D399] hidden"></p>
+    </div>
+
+    <button
+      id="btn-toggle-loader"
+      type="button"
+      class="ctrl-btn px-3.5 py-2 rounded-full text-xs font-medium flex items-center gap-2 shadow-xl"
+    >
+      <svg class="w-3.5 h-3.5 text-[#34D399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+      </svg>
+      <span>Load Local Assets</span>
+    </button>
+  </div>
+
+  <script>
+    /**
+     * Exact 5-card sequence for "The 'Lost in Translation' Café"
+     */
+    const CARDS_DATA = [
+      {
+        id: 1,
+        shortLabel: '01: Entry',
+        filename: 'Gemini_Generated_Image (15).jpeg',
+        label: '01 // ENTRY & TRANSPARENT CONSENT',
+        caption: 'Borrow the glasses. Order a coffee. Zero hidden cameras — local audio-to-text only.',
+        fallbackColor: '1B1815'
+      },
+      {
+        id: 2,
+        shortLabel: '02: 60s Fit',
+        filename: 'Gemini_Generated_Image (16).jpeg',
+        label: '02 // 60s FIT & CHECK',
+        caption: 'Sizing, eye-dominance check, and Neural Band pairing before reaching the bar.',
+        fallbackColor: '1F1A15'
+      },
+      {
+        id: 3,
+        shortLabel: '03: The Order',
+        filename: 'Gemini_Generated_Image (17).jpeg',
+        label: '03 // THE ORDER',
+        caption: 'Real-time live Italian translation, eyes up and hands free across the counter.',
+        fallbackColor: '1A1E1B'
+      },
+      {
+        id: 4,
+        shortLabel: '04: Savor',
+        filename: 'Gemini_Generated_Image (18).jpeg',
+        label: '04 // SAVOR & DEBRIEF',
+        caption: 'Disarming the tech at the window nook, returning the loaner.',
+        fallbackColor: '1E1915'
+      },
+      {
+        id: 5,
+        shortLabel: '05: Cover',
+        filename: 'Gemini_Generated_Image (20).jpeg',
+        label: '05 // NO SCREEN BETWEEN YOU',
+        caption: 'Just the conversation. Meta × Ray-Ban Display · The Lost in Translation Café.',
+        fallbackColor: '181614'
+      }
+    ];
+
+    // App State
+    let activeTab = 'concept-1';
+    let currentIndex = 0;
+    const totalCards = CARDS_DATA.length;
+    const customImageURLs = {};
+
+    // Tab Navigation
+    const navTabs = document.querySelectorAll('.nav-tab');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      navTabs.forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.tab === tabId);
+      });
+      tabPanels.forEach((panel) => {
+        const isMatch = panel.id === `tab-${tabId}`;
+        if (isMatch) {
+          panel.classList.add('is-visible');
+        } else {
+          panel.classList.remove('is-visible');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    navTabs.forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Concept 1 Video Player Controls
+    const videoEl = document.getElementById('video-panel3');
+    const videoFallback = document.getElementById('video-fallback');
+    const btnVideoPlay = document.getElementById('btn-video-play');
+    const labelPlay = document.getElementById('label-play');
+    const btnVideoMute = document.getElementById('btn-video-mute');
+    const labelMute = document.getElementById('label-mute');
+    const btnVideoLoop = document.getElementById('btn-video-loop');
+
+    videoEl.addEventListener('error', () => {
+      videoFallback.classList.remove('hidden');
+    });
+
+    btnVideoPlay.addEventListener('click', () => {
+      if (videoEl.paused) {
+        videoEl.play().catch(() => {});
+        labelPlay.textContent = 'Pause';
+      } else {
+        videoEl.pause();
+        labelPlay.textContent = 'Play';
+      }
+    });
+
+    videoEl.addEventListener('play', () => { labelPlay.textContent = 'Pause'; });
+    videoEl.addEventListener('pause', () => { labelPlay.textContent = 'Play'; });
+
+    btnVideoMute.addEventListener('click', () => {
+      videoEl.muted = !videoEl.muted;
+      labelMute.textContent = videoEl.muted ? 'Unmute' : 'Mute';
+    });
+
+    btnVideoLoop.addEventListener('click', () => {
+      videoEl.loop = !videoEl.loop;
+      btnVideoLoop.textContent = `Loop: ${videoEl.loop ? 'On' : 'Off'}`;
+    });
+
+    // Lightbox Viewer (Storyboard & Floorplan)
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxCaption = document.getElementById('lightbox-caption');
+    const btnCloseLightbox = document.getElementById('btn-close-lightbox');
+    const imgStoryboard = document.getElementById('img-storyboard');
+    const imgFloorplan = document.getElementById('img-floorplan');
+
+    function openLightbox(src, caption) {
+      lightboxImg.src = src;
+      lightboxCaption.textContent = caption;
+      lightbox.classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      lightbox.classList.add('hidden');
+      lightboxImg.src = '';
+    }
+
+    document.getElementById('storyboard-trigger').addEventListener('click', () => {
+      openLightbox(imgStoryboard.src, 'Heads Up vs. Heads Down — 6-Panel Split-Screen Storyboard (15–30s)');
+    });
+    document.getElementById('btn-zoom-storyboard').addEventListener('click', () => {
+      openLightbox(imgStoryboard.src, 'Heads Up vs. Heads Down — 6-Panel Split-Screen Storyboard (15–30s)');
+    });
+    document.getElementById('floorplan-trigger').addEventListener('click', () => {
+      openLightbox(imgFloorplan.src, 'The "Lost in Translation" Café — Top-Down Architectural Blueprint (~900 sq ft)');
+    });
+    document.getElementById('btn-zoom-floorplan').addEventListener('click', () => {
+      openLightbox(imgFloorplan.src, 'The "Lost in Translation" Café — Top-Down Architectural Blueprint (~900 sq ft)');
+    });
+    document.getElementById('btn-jump-floorplan').addEventListener('click', () => {
+      const target = document.getElementById('floorplan-window');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+
+    btnCloseLightbox.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    // Concept 2: 3D Swipeable Card Deck
+    const deckStage = document.getElementById('deck-stage');
+    const flowBar = document.getElementById('flow-bar');
+    const counterCurrent = document.getElementById('counter-current');
+    const counterTotal = document.getElementById('counter-total');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    const btnReset = document.getElementById('btn-reset');
+
+    let isDragging = false;
+    let startX = 0;
+    let currentX = 0;
+    let activeCardEl = null;
+
+    function getFallbackUrl(card) {
+      const encodedText = encodeURIComponent(`${card.shortLabel} — Load ${card.filename}`);
+      return `https://placehold.co/1280x720/${card.fallbackColor}/34D399?text=${encodedText}`;
+    }
+
+    function renderFlowBar() {
+      flowBar.innerHTML = '';
+      CARDS_DATA.forEach((card, idx) => {
+        const isActive = idx === currentIndex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = [
+          'px-2.5 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-mono-hud transition-all duration-200 border whitespace-nowrap',
+          isActive
+            ? 'bg-[#34D399]/15 border-[#34D399]/60 text-[#34D399] shadow-[0_0_16px_rgba(52,211,153,0.2)] font-medium'
+            : 'bg-white/[0.03] border-white/10 text-[#A89F94] hover:text-[#F5F1EB] hover:border-white/25'
+        ].join(' ');
+        btn.textContent = `[ ${card.shortLabel} ]`;
+        btn.addEventListener('click', () => goToCard(idx));
+        flowBar.appendChild(btn);
+
+        if (idx < totalCards - 1) {
+          const arrow = document.createElement('span');
+          arrow.className = 'text-[#A89F94]/40 text-xs select-none';
+          arrow.textContent = '→';
+          flowBar.appendChild(arrow);
+        }
+      });
+    }
+
+    function initCards() {
+      deckStage.innerHTML = '';
+      counterTotal.textContent = totalCards;
+
+      CARDS_DATA.forEach((card, idx) => {
+        const cardEl = document.createElement('article');
+        cardEl.className = 'deck-card';
+        cardEl.dataset.index = idx;
+
+        const src = customImageURLs[card.filename] || card.filename;
+
+        cardEl.innerHTML = `
+          <img
+            src="${src}"
+            alt="${card.label}"
+            class="w-full h-full object-cover"
+            onerror="this.onerror=null; this.src='${getFallbackUrl(card)}';"
+          />
+          <div class="card-top-scrim absolute inset-x-0 top-0 p-3 sm:p-5 flex items-center justify-between pointer-events-none">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 font-mono-hud text-[10px] sm:text-[11px] tracking-wider text-[#34D399]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#34D399]"></span>
+              ${card.label}
+            </span>
+            <span class="font-mono-hud text-[10px] sm:text-xs text-[#F5F1EB]/70 bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full border border-white/10">
+              ${String(idx + 1).padStart(2, '0')} / ${String(totalCards).padStart(2, '0')}
+            </span>
+          </div>
+          <div class="card-scrim absolute inset-x-0 bottom-0 p-4 sm:p-6 flex flex-col justify-end pointer-events-none">
+            <p class="text-sm sm:text-lg font-medium text-[#F5F1EB] leading-snug max-w-2xl drop-shadow">
+              ${card.caption}
+            </p>
+          </div>
+        `;
+
+        cardEl.addEventListener('pointerdown', onPointerDown);
+        deckStage.appendChild(cardEl);
+      });
+
+      updateDeckTransforms();
+      renderFlowBar();
+    }
+
+    function updateDeckTransforms() {
+      const cards = deckStage.querySelectorAll('.deck-card');
+      counterCurrent.textContent = currentIndex + 1;
+
+      cards.forEach((el, idx) => {
+        const rel = (idx - currentIndex + totalCards) % totalCards;
+        el.style.pointerEvents = rel === 0 ? 'auto' : 'none';
+
+        if (rel === 0) {
+          el.style.zIndex = totalCards + 2;
+          el.style.opacity = '1';
+          el.style.transform = 'translate3d(0, 0, 0) scale(1) rotate(0deg)';
+        } else if (rel === 1) {
+          el.style.zIndex = totalCards + 1;
+          el.style.opacity = '0.82';
+          el.style.transform = 'translate3d(18px, 14px, -60px) scale(0.95) rotate(1.6deg)';
+        } else if (rel === 2) {
+          el.style.zIndex = totalCards;
+          el.style.opacity = '0.52';
+          el.style.transform = 'translate3d(-16px, 26px, -120px) scale(0.9) rotate(-1.8deg)';
+        } else {
+          el.style.zIndex = totalCards - rel;
+          el.style.opacity = '0';
+          el.style.transform = 'translate3d(0, 36px, -180px) scale(0.86) rotate(0deg)';
+        }
+      });
+
+      renderFlowBar();
+    }
+
+    function nextCard() {
+      currentIndex = (currentIndex + 1) % totalCards;
+      updateDeckTransforms();
+    }
+
+    function prevCard() {
+      currentIndex = (currentIndex - 1 + totalCards) % totalCards;
+      updateDeckTransforms();
+    }
+
+    function goToCard(index) {
+      if (index === currentIndex) return;
+      currentIndex = (index + totalCards) % totalCards;
+      updateDeckTransforms();
+    }
+
+    function onPointerDown(e) {
+      const cardEl = e.currentTarget;
+      const idx = Number(cardEl.dataset.index);
+      if (idx !== currentIndex) return;
+
+      isDragging = true;
+      activeCardEl = cardEl;
+      startX = e.clientX;
+      currentX = 0;
+
+      cardEl.classList.add('is-dragging');
+      cardEl.setPointerCapture(e.pointerId);
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+    }
+
+    function onPointerMove(e) {
+      if (!isDragging || !activeCardEl) return;
+      currentX = e.clientX - startX;
+
+      const rotate = currentX * 0.045;
+      const opacity = Math.max(0.55, 1 - Math.abs(currentX) / 900);
+      activeCardEl.style.transform = `translate3d(${currentX}px, ${Math.abs(currentX) * 0.05}px, 0) rotate(${rotate}deg)`;
+      activeCardEl.style.opacity = String(opacity);
+    }
+
+    function onPointerUp() {
+      if (!isDragging || !activeCardEl) return;
+
+      const threshold = Math.min(130, deckStage.clientWidth * 0.18);
+      const cardToRelease = activeCardEl;
+
+      isDragging = false;
+      activeCardEl = null;
+
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+
+      cardToRelease.classList.remove('is-dragging');
+
+      if (Math.abs(currentX) >= threshold) {
+        const direction = currentX < 0 ? -1 : 1;
+        cardToRelease.style.transform = `translate3d(${direction * 110}%, 40px, 0) rotate(${direction * 14}deg)`;
+        cardToRelease.style.opacity = '0';
+
+        setTimeout(() => {
+          if (direction < 0) {
+            nextCard();
+          } else {
+            prevCard();
+          }
+        }, 180);
+      } else {
+        updateDeckTransforms();
+      }
+    }
+
+    btnNext.addEventListener('click', nextCard);
+    btnPrev.addEventListener('click', prevCard);
+    btnReset.addEventListener('click', () => goToCard(0));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeLightbox();
+        return;
+      }
+      if (activeTab === 'concept-2') {
+        if (e.key === 'ArrowRight') nextCard();
+        if (e.key === 'ArrowLeft') prevCard();
+      }
+    });
+
+    // Local Asset Loader (Images + video_1.mp4)
+    const btnToggleLoader = document.getElementById('btn-toggle-loader');
+    const btnCloseLoader = document.getElementById('btn-close-loader');
+    const localLoaderPanel = document.getElementById('local-loader-panel');
+    const localFileInput = document.getElementById('local-file-input');
+    const loaderStatus = document.getElementById('loader-status');
+
+    btnToggleLoader.addEventListener('click', () => {
+      localLoaderPanel.classList.toggle('hidden');
+    });
+
+    btnCloseLoader.addEventListener('click', () => {
+      localLoaderPanel.classList.add('hidden');
+    });
+
+    localFileInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      let loadedCount = 0;
+
+      const promises = files.map((file) => {
+        return new Promise((resolve) => {
+          const lower = file.name.toLowerCase();
+
+          // Handle video_1.mp4 (or any video selected)
+          if (file.type.startsWith('video/') || lower.endsWith('.mp4')) {
+            const videoUrl = URL.createObjectURL(file);
+            videoEl.src = videoUrl;
+            videoFallback.classList.add('hidden');
+            videoEl.load();
+            loadedCount++;
+            resolve();
+            return;
+          }
+
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const dataUrl = ev.target.result;
+
+            // Match Concept 1 storyboard: (10)
+            if (lower === 'gemini_generated_image (10).jpeg' || lower.includes('(10)')) {
+              imgStoryboard.src = dataUrl;
+              loadedCount++;
+            }
+            // Match Floorplan blueprint: (14)
+            else if (lower === 'gemini_generated_image (14).jpeg' || lower.includes('(14)')) {
+              imgFloorplan.src = dataUrl;
+              loadedCount++;
+            }
+            // Match Concept 2 Card Deck images: (15), (16), (17), (18), (20)
+            else {
+              const matchedCard = CARDS_DATA.find(
+                (c) =>
+                  lower === c.filename.toLowerCase() ||
+                  lower.includes(`(${c.filename.match(/\((\d+)\)/)?.[1]})`)
+              );
+              if (matchedCard) {
+                customImageURLs[matchedCard.filename] = dataUrl;
+                loadedCount++;
+              }
+            }
+            resolve();
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      Promise.all(promises).then(() => {
+        loaderStatus.classList.remove('hidden');
+        loaderStatus.textContent = `Bound ${loadedCount} local asset${loadedCount === 1 ? '' : 's'}.`;
+        initCards();
+      });
+    });
+
+    // Boot deck on load
+    window.addEventListener('DOMContentLoaded', initCards);
+  </script>
+</body>
+</html>
